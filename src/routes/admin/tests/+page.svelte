@@ -64,44 +64,49 @@
 			problem_images: [],
 			problems: [],
 		};
+		const problemIdSet = new Set();
+		const imagePathSet = new Set();
+
 		for (let testId of selectedTestIds) {
 			// Get test info
 			let testInfo = await getTestInfo(testId);
-			
+
 			// Get test problems
 			let testProblems = await getTestProblemsByTestId(testId);
 
-			// Get problems
 			for (let testProblem of testProblems) {
-				let problem = await getProblem(testProblem.problem_id);
-
-				// Push each individual problem and test_problem to json file
-				jsonFile.problems.push(problem);
 				jsonFile.test_problems.push(testProblem);
 
-				// Look through problem_latex for images
-				const matches = [...problem.problem_latex?.matchAll(/\\image\{([^\\}]+)\}/g)];
-				const imageMatches = matches.map((match) => ({
-					fullMatch: match[0],
-					imageName: match[1],
-				}));
-				console.log("IMAGE MATCHES", imageMatches);
-				for (let imageMatch of imageMatches) {
-					let imageURL = await getImageURL(imageMatch.imageName);
-					if (!jsonFile.problem_images.includes(imageURL)) {
-						// fetch from the url and base64 the contents
-						const response = await fetch(imageURL);
-						const arrayBuffer = await response.arrayBuffer();
-						console.log("ARRAY BUFFER", arrayBuffer);
-						const base64data = btoa(
-							String.fromCharCode(...new Uint8Array(arrayBuffer))
-						);
-						console.log("BASE64 DATA", base64data);
-						jsonFile.problem_images.push({
-							path: imageMatch.imageName,
-							base64: base64data,
-						});
-						
+				// Only add each problem once
+				if (!problemIdSet.has(testProblem.problem_id)) {
+					let problem = await getProblem(testProblem.problem_id);
+					jsonFile.problems.push(problem);
+					problemIdSet.add(testProblem.problem_id);
+
+					// Look through problem_latex for images
+					const matches = [...problem.problem_latex?.matchAll(/\\image\{([^\\}]+)\}/g)];
+					const imageMatches = matches.map((match) => ({
+						fullMatch: match[0],
+						imageName: match[1],
+					}));
+					console.log("IMAGE MATCHES", imageMatches);
+					for (let imageMatch of imageMatches) {
+						if (!imagePathSet.has(imageMatch.imageName)) {
+							let imageURL = await getImageURL(imageMatch.imageName);
+							// fetch from the url and base64 the contents
+							const response = await fetch(imageURL);
+							const arrayBuffer = await response.arrayBuffer();
+							console.log("ARRAY BUFFER", arrayBuffer);
+							const base64data = btoa(
+								String.fromCharCode(...new Uint8Array(arrayBuffer))
+							);
+							console.log("BASE64 DATA", base64data);
+							jsonFile.problem_images.push({
+								path: imageMatch.imageName,
+								base64: base64data,
+							});
+							imagePathSet.add(imageMatch.imageName);
+						}
 					}
 				}
 			}

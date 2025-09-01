@@ -506,7 +506,7 @@
 						solution_latex: fields.solution,
 						topics: topics,
 						sub_topics: subTopic,
-						difficulty: difficulty ? parseInt(difficulty) : 0,
+						difficulty: difficulty ? parseFloat(difficulty) : 0,
 						edited_at: new Date().toISOString(),
 						problem_files: problemFiles,
 						status: status,
